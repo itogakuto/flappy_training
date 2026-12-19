@@ -3,7 +3,7 @@ class FlappyGame {
  pipe(x){return {x,mid:85+Math.random()*180,passed:false}}
  reset(){this.y=175;this.v=0;this.pipes=[this.pipe(340),this.pipe(555)];this.score=0;this.tick=0}
  next(){return this.pipes.find(p=>p.x+this.PW>=this.X-this.R)||this.pipes[0]}
- state(){const p=this.next(),bin=(n,d)=>Math.floor(n/d);return [bin(p.x+this.PW-this.X,24),bin(this.y-p.mid,12),bin(this.v,2),bin(this.y,50)].join(',')}
+ state(){const p=this.next();return [(p.x+this.PW-this.X)/this.W,(this.y-p.mid)/this.H,this.v/15,this.y/this.H]}
  step(a){const {X,R,H,PW,GAP,W}=this;if(a)this.v=-5.5;this.v+=.32;this.y+=this.v;this.tick++;let reward=.025,dead=this.y-R<0||this.y+R>H-18;
  for(const p of this.pipes){p.x-=3.1;if(X+R>p.x&&X-R<p.x+PW&&(this.y-R<p.mid-GAP/2||this.y+R>p.mid+GAP/2))dead=true;if(!p.passed&&p.x+PW<X-R){p.passed=true;this.score++;reward+=10}}
  if(this.pipes[0].x+PW<0)this.pipes.shift();if(this.pipes.at(-1).x<W-205)this.pipes.push(this.pipe(this.pipes.at(-1).x+215));if(this.tick>24000)dead=true;return {reward:dead?-10:reward,dead,state:this.state()}}
