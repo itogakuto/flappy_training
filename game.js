@@ -1,0 +1,11 @@
+class FlappyGame {
+ constructor(){this.W=600;this.H=350;this.X=105;this.R=10;this.GAP=118;this.PW=48;this.reset()}
+ pipe(x){return {x,mid:85+Math.random()*180,passed:false}}
+ reset(){this.y=175;this.v=0;this.pipes=[this.pipe(340),this.pipe(555)];this.score=0;this.tick=0}
+ next(){return this.pipes.find(p=>p.x+this.PW>=this.X-this.R)||this.pipes[0]}
+ state(){const p=this.next(),bin=(n,d)=>Math.floor(n/d);return [bin(p.x+this.PW-this.X,24),bin(this.y-p.mid,12),bin(this.v,2),bin(this.y,50)].join(',')}
+ step(a){const {X,R,H,PW,GAP,W}=this;if(a)this.v=-5.5;this.v+=.32;this.y+=this.v;this.tick++;let reward=.025,dead=this.y-R<0||this.y+R>H-18;
+ for(const p of this.pipes){p.x-=3.1;if(X+R>p.x&&X-R<p.x+PW&&(this.y-R<p.mid-GAP/2||this.y+R>p.mid+GAP/2))dead=true;if(!p.passed&&p.x+PW<X-R){p.passed=true;this.score++;reward+=10}}
+ if(this.pipes[0].x+PW<0)this.pipes.shift();if(this.pipes.at(-1).x<W-205)this.pipes.push(this.pipe(this.pipes.at(-1).x+215));if(this.tick>24000)dead=true;return {reward:dead?-10:reward,dead,state:this.state()}}
+ draw(g){const {W,H,X,y,v,PW,GAP}=this;const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#7ac7ec');sky.addColorStop(1,'#d6f1e9');g.fillStyle=sky;g.fillRect(0,0,W,H);for(const p of this.pipes){g.fillStyle='#72bb3e';g.strokeStyle='#397b31';for(const r of [[p.x,0,PW,p.mid-GAP/2],[p.x,p.mid+GAP/2,PW,H-p.mid-GAP/2],[p.x-4,p.mid-GAP/2-15,PW+8,15],[p.x-4,p.mid+GAP/2,PW+8,15]]){g.fillRect(...r);g.strokeRect(...r)}}g.fillStyle='#d9c28c';g.fillRect(0,H-18,W,18);g.fillStyle='#78b74d';g.fillRect(0,H-20,W,5);g.save();g.translate(X,y);g.rotate(Math.max(-.45,Math.min(.7,v*.07)));g.fillStyle='#ffda4b';g.beginPath();g.ellipse(0,0,16,12,0,0,Math.PI*2);g.fill();g.fillStyle='white';g.beginPath();g.arc(7,-5,6,0,Math.PI*2);g.fill();g.fillStyle='#17202a';g.beginPath();g.arc(9,-5,2.5,0,Math.PI*2);g.fill();g.fillStyle='#f38a35';g.beginPath();g.moveTo(13,0);g.lineTo(25,4);g.lineTo(13,8);g.fill();g.restore();g.fillStyle='#183c48';g.font='bold 30px system-ui';g.textAlign='center';g.fillText(this.score,W/2,42)}
+}
