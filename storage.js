@@ -4,5 +4,5 @@ const dbReady=new Promise((resolve,reject)=>{const r=indexedDB.open('flappy-trai
 async function dbOp(mode,fn){const db=await dbReady;return new Promise((resolve,reject)=>{const tx=db.transaction('runs',mode),r=fn(tx.objectStore('runs'));tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error||r.error)})}
 const saveRun=r=>dbOp('readwrite',s=>s.put(r));
 const listRuns=()=>dbOp('readonly',s=>s.getAll());
-function downloadData(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function downloadData(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 function csvRun(r){const keys=['episode','steps','score','reward','epsilon','loss','updates','timestamp'];return '\uFEFF'+[ ['run_id','algorithm',...keys].join(','),...r.rows.map(x=>[r.id,r.config.algorithm,...keys.map(k=>x[k])].join(','))].join('\r\n')}
