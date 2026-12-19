@@ -7,7 +7,7 @@ $('train').onclick=()=>{if(!ready||busy||evaluation)return;if(mode!=='ai'){game.
 $('pause').onclick=()=>{if(evaluation){evaluation=null;$('evalStatus').textContent='評価中止';}running=false;persist();$('status').textContent='一時停止中'};
 $('human').onclick=()=>{if(!ready||busy||evaluation)return;persist();mode='human';game.reset();episodeReward=0;jump=false;running=true;canvas.focus();$('status').textContent='タップまたはスペースキーでジャンプ'};
 $('reset').onclick=async()=>{if(!ready||busy||evaluation)return;running=false;if(!await persist())return;agent.reset();game.reset();runId=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);createdAt=new Date().toISOString();rows=[];evaluations=[];episodeReward=0;mode='idle';$('status').textContent='新しい実験を開始できます';await persist()};
-canvas.addEventListener('pointerdown',()=>{if(mode==='human')jump=true});window.addEventListener('keydown',e=>{if(mode==='human'&&e.code==='Space'&&!['BUTTON','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();jump=true}});loop();
+canvas.addEventListener('pointerdown',()=>{if(mode==='human')jump=true});window.addEventListener('keydown',e=>{if(mode==='human'&&e.code==='Space'&&!['BUTTON','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();jump=true}});
 let evaluations=[],evaluation=null;
 function snapshot(){return structuredClone({id:runId,createdAt,savedAt:new Date().toISOString(),config:CONFIG,rows,evaluations,agent:{...agent,online:agent.online.layers,target:agent.target.layers},environment:mode==='ai'?{y:game.y,v:game.v,pipes:game.pipes,score:game.score,tick:game.tick,episodeReward}:null})}
 let exportCache=new Map();
@@ -31,5 +31,7 @@ function evalFrame(){
  }
  $('evalStatus').textContent='評価中 '+e.rows.length+'/100';
 }
-$('evaluate').onclick=()=>{if(!ready||busy||evaluation)return;running=false;const seed=123456789;let rng=seed;const g=new FlappyGame();g.pipe=function(x){rng=(Math.imul(1664525,rng)+1013904223)>>>0;return {x,mid:85+rng/4294967296*180,passed:false}};g.reset();evaluation={id:Date.now().toString(),trainingSteps:agent.steps,seed,game:g,rows:[],reward:0};$('status').textContent='学習停止・評価中';$('evalStatus').textContent='評価中 0/100'};
+$('evaluate').onclick=()=>{if(!ready||busy||evaluation){$('evalStatus').textContent=!ready?'初期化中':busy?'保存中です。少し待って再試行してください':'評価実行中';return;}running=false;const seed=123456789;let rng=seed;const g=new FlappyGame();g.pipe=function(x){rng=(Math.imul(1664525,rng)+1013904223)>>>0;return {x,mid:85+rng/4294967296*180,passed:false}};g.reset();evaluation={id:Date.now().toString(),trainingSteps:agent.steps,seed,game:g,rows:[],reward:0};$('status').textContent='学習停止・評価中';$('evalStatus').textContent='評価中 0/100'};
 $('evalCsv').onclick=()=>{try{const id=$('runs').value||runId;const all=id===runId?evaluations:exportCache.get(id)?.evaluations||[];if(!all.length)throw new Error('評価結果がありません');const data='\uFEFF'+['run_id,evaluation_id,training_steps,seed,episode,score,reward,episode_steps,timestamp',...all.flatMap(e=>e.rows.map(r=>[id,e.id,e.trainingSteps,e.seed,r.episode,r.score,r.reward,r.steps,e.timestamp].join(',')))].join('\r\n');const file=new File([data],'flappy-evaluation-'+id+'.csv',{type:'text/csv'});if(navigator.canShare?.({files:[file]})&&navigator.share){navigator.share({files:[file]}).catch(e=>{exportStatus('共有失敗: '+e.message)});}else downloadData(file.name,data,file.type)}catch(e){exportStatus(e.message)}};
+
+requestAnimationFrame(loop);
