@@ -1,0 +1,22 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, DQN2, 'ci/**']
+permissions:
+  contents: read
+jobs:
+  lint-test:
+    name: lint-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check
+        run: for f in *.js; do node --check "$f" || exit 1; done
+      - name: ESLint
+        run: npx --yes eslint@9.39.1 "*.js"
+      - name: Tests
+        run: node --test tests/*.cjs
